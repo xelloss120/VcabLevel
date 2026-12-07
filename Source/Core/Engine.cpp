@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace vcab
+namespace vcab::level
 {
 
 namespace
@@ -33,7 +33,7 @@ void Engine::prepare (double sampleRate, int block)
     gainCoef = static_cast<float> (std::exp (-1.0 / (kGainSeconds * fs)));
     frameLength = std::max (1, static_cast<int> (std::lround (kFrameSeconds * fs)));
     frameFill = 0;
-    frameInPeak = frameOutPeak = 0.0f;
+    frameInPeak = frameOutPeak = frameDetectPeak = 0.0f;
     frameGateMin = frameLimiterMin = 1.0f;
     frameComp = 0.0f;
     setSettings (settings);
@@ -55,18 +55,18 @@ void Engine::setSettings (const Settings& s)
     limiter.setSettings (s.limiter);
 }
 
-void Engine::process (float* data, int n)
+void Engine::process (float* data, int n, const float* detect)
 {
     // 準備した大きさより大きな塊は区切って処理する（ほかの 3 つと同じ形）
     for (int done = 0; done < n;)
     {
         const int len = std::min (n - done, maxBlock);
-        processChunk (data + done, len);
+        processChunk (data + done, len, detect != nullptr ? detect + done : data + done);
         done += len;
     }
 }
 
-void Engine::processChunk (float* data, int n)
+void Engine::processChunk (float* data, int n, const float* detect)
 {
     const float gateTarget = target (settings.gate.on), compTarget = target (settings.comp.on);
     const float limiterTarget = target (settings.limiter.on), bypassTarget = target (settings.bypass);
@@ -99,8 +99,8 @@ void Engine::processChunk (float* data, int n)
         dryPos = dryPos + 1 == dryLen ? 0 : dryPos + 1;
         const float dry = dryRing[static_cast<size_t> (dryPos)]; // いちばん古い = L 標本前
 
-        // ゲートの判定（入口の音）
-        const float gateOpen = gate.next (x);
+        // ゲートの判定（入口の音。VcabOne の先読みのときは、別に渡された音）
+        const float gateOpen = gate.next (detect[i]);
         const float gateGain = 1.0f + (gateOpen - 1.0f) * gateMix;
 
         // コンプ → ゲイン → ゲートの開け閉め
@@ -129,6 +129,7 @@ void Engine::processChunk (float* data, int n)
 
         // 画面用
         frameInPeak = std::max (frameInPeak, std::abs (x));
+        frameDetectPeak = std::max (frameDetectPeak, std::abs (detect[i]));
         frameOutPeak = std::max (frameOutPeak, std::abs (out));
         frameComp = std::max (frameComp, compDb);
         frameLimiterMin = std::min (frameLimiterMin, limiterGain);
@@ -143,6 +144,7 @@ void Engine::finishFrame (float rmsDb)
     MeterFrame f;
     f.inDb = toDb (frameInPeak);
     f.outDb = toDb (frameOutPeak);
+    f.detectDb = toDb (frameDetectPeak);
     f.rmsDb = std::max (-120.0f, rmsDb);
     f.compDb = frameComp;
     f.limiterDb = -toDb (frameLimiterMin);
@@ -151,9 +153,9 @@ void Engine::finishFrame (float rmsDb)
     if (frameLog != nullptr)
         frameLog->push_back (f);
     frameFill = 0;
-    frameInPeak = frameOutPeak = 0.0f;
+    frameInPeak = frameOutPeak = frameDetectPeak = 0.0f;
     frameGateMin = frameLimiterMin = 1.0f;
     frameComp = 0.0f;
 }
 
-} // namespace vcab
+} // namespace vcab::level

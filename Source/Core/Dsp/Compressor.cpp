@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace vcab
+namespace vcab::level
 {
 
 namespace
@@ -59,4 +59,4 @@ float Compressor::next (float x)
     return reduction;
 }
 
-} // namespace vcab
+} // namespace vcab::level

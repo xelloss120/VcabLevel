@@ -29,7 +29,7 @@ public:
     // 入力が止まった後に出る音の長さ。遅延（1ms）の分と、リバーブがオンなら響きの尾（プリディレイ + 長さ）
     double getTailLengthSeconds() const override;
     // ホストのバイパスを、画面の「バイパス」と同じものにする（ホスト側で切っても中の判定が続き、10ms でなめらかに移る。VcabDenoise と同じ）
-    juce::AudioProcessorParameter* getBypassParameter() const override { return param (vcab::P::bypass); }
+    juce::AudioProcessorParameter* getBypassParameter() const override { return param (vcab::level::P::bypass); }
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -41,13 +41,13 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     juce::AudioProcessorValueTreeState& state() { return apvts; }
-    juce::RangedAudioParameter* param (vcab::P id) const { return params[static_cast<size_t> (id)]; }
-    float value (vcab::P id) const { return params[static_cast<size_t> (id)]->convertFrom0to1 (params[static_cast<size_t> (id)]->getValue()); }
-    vcab::Settings currentSettings() const;
+    juce::RangedAudioParameter* param (vcab::level::P id) const { return params[static_cast<size_t> (id)]; }
+    float value (vcab::level::P id) const { return params[static_cast<size_t> (id)]->convertFrom0to1 (params[static_cast<size_t> (id)]->getValue()); }
+    vcab::level::Settings currentSettings() const;
     void resetAllParameters(); // すべての設定値を初期値に戻す（入力チャンネルは戻さない）
 
     // 画面用
-    vcab::MeterRing& meters() { return engine.meters; }
+    vcab::level::MeterRing& meters() { return engine.meters; }
     double sampleRate() const { return currentSampleRate.load(); }
     std::atomic<int> usedInputChannel { 0 }; // 自動のときに使っている入力チャンネル（0 = 1ch、1 = 2ch）
 
@@ -59,10 +59,10 @@ private:
     void mixToMono (const juce::AudioBuffer<float>& buffer, int start, int n, int choice); // 入力チャンネルの設定に従って mono に書く
 
     juce::AudioProcessorValueTreeState apvts;
-    std::array<juce::RangedAudioParameter*, vcab::kNumParams> params {};
+    std::array<juce::RangedAudioParameter*, vcab::level::kNumParams> params {};
     std::atomic<double> currentSampleRate { 48000.0 };
 
-    vcab::Engine engine;
+    vcab::level::Engine engine;
     std::vector<float> mono;
 
     // 入力チャンネルの自動選択（VcabDenoise・VcabShift と同じ形）

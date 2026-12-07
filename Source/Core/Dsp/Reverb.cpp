@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace vcab
+namespace vcab::level
 {
 
 namespace
@@ -181,4 +181,4 @@ float Reverb::next (float x)
     return highCut.process (lowCut.process (out));
 }
 
-} // namespace vcab
+} // namespace vcab::level

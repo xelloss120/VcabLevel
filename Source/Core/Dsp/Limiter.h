@@ -17,7 +17,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace vcab
+namespace vcab::level
 {
 
 class Limiter
@@ -73,4 +73,4 @@ private:
     float sampleAt (int64_t index) const { return ring[static_cast<size_t> (index & ringMask)]; }
 };
 
-} // namespace vcab
+} // namespace vcab::level

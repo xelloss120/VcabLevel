@@ -3,7 +3,7 @@
 
 #include "../Params.h"
 
-namespace vcab
+namespace vcab::level
 {
 
 class Gate
@@ -12,6 +12,8 @@ public:
     void prepare (double fs);
     void setSettings (const GateSettings& s);
     void reset();
+    // ホールドに足す標本数（VcabOne の先読み用。判定の音を先に渡すとき、その分だけ閉じるのを遅らせて、閉じる時刻を変えない）。単体は 0
+    void setExtraHold (int samples);
 
     // 入口の 1 標本を見て、いまの倍率を返す
     float next (float x)
@@ -63,6 +65,7 @@ private:
     float envCoef = 0.98f;
     float openLin = 0.0f, closeLin = 0.0f;
     int holdSamples = 0;
+    int extraHold = 0;
     float attackStep = 1.0f, releaseMul = 0.99f;
 
     float env = 0.0f;
@@ -73,4 +76,4 @@ private:
     void update();
 };
 
-} // namespace vcab
+} // namespace vcab::level

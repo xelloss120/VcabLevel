@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace vcab
+namespace vcab::level
 {
 
 namespace
@@ -161,4 +161,4 @@ float Limiter::next (float x, float& gain)
     return out;
 }
 
-} // namespace vcab
+} // namespace vcab::level

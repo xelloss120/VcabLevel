@@ -11,7 +11,7 @@
 #include <array>
 #include <vector>
 
-namespace vcab
+namespace vcab::level
 {
 
 class Reverb
@@ -64,4 +64,4 @@ private:
     void updateFilters();
 };
 
-} // namespace vcab
+} // namespace vcab::level

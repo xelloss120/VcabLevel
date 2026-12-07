@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace vcab
+namespace vcab::level
 {
 
 // パラメータの番号（ホストのオートメーションの一覧もこの順番）。Params.cpp の表もこの順番に並べる。
@@ -133,4 +133,4 @@ float staticCurveDb (const Settings& s, float inDb);
 // コンプの特性: 入る音（dB）に対して下げる量（dB、0 以上。4 章の式）
 float compReductionDb (const CompSettings& c, float inDb);
 
-} // namespace vcab
+} // namespace vcab::level

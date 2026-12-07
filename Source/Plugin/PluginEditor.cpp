@@ -17,20 +17,20 @@ constexpr int kColumnGap = 14;
 constexpr int kTimerHz = 30;
 
 // 段ごとのつまみの並び（列ごとに上から。count は空き）
-const vcab::P kGateGrid[3][2] = { { vcab::P::gateThreshold, vcab::P::gateHysteresis },
-                                  { vcab::P::gateAttack, vcab::P::gateHold },
-                                  { vcab::P::gateRelease, vcab::P::count } };
-const vcab::P kCompGrid[3][2] = { { vcab::P::compThreshold, vcab::P::compRatio },
-                                  { vcab::P::compAttack, vcab::P::compKnee },
-                                  { vcab::P::compRelease, vcab::P::count } };
-const vcab::P kReverbGrid[3][2] = { { vcab::P::reverbLevel, vcab::P::count },
-                                    { vcab::P::reverbTime, vcab::P::reverbPredelay },
-                                    { vcab::P::reverbHighCut, vcab::P::reverbLowCut } };
+const vcab::level::P kGateGrid[3][2] = { { vcab::level::P::gateThreshold, vcab::level::P::gateHysteresis },
+                                  { vcab::level::P::gateAttack, vcab::level::P::gateHold },
+                                  { vcab::level::P::gateRelease, vcab::level::P::count } };
+const vcab::level::P kCompGrid[3][2] = { { vcab::level::P::compThreshold, vcab::level::P::compRatio },
+                                  { vcab::level::P::compAttack, vcab::level::P::compKnee },
+                                  { vcab::level::P::compRelease, vcab::level::P::count } };
+const vcab::level::P kReverbGrid[3][2] = { { vcab::level::P::reverbLevel, vcab::level::P::count },
+                                    { vcab::level::P::reverbTime, vcab::level::P::reverbPredelay },
+                                    { vcab::level::P::reverbHighCut, vcab::level::P::reverbLowCut } };
 } // namespace
 
-VcabLevelEditor::Control& VcabLevelEditor::add (vcab::P id, bool withLabel)
+VcabLevelEditor::Control& VcabLevelEditor::add (vcab::level::P id, bool withLabel)
 {
-    const auto& info = vcab::paramInfo (id);
+    const auto& info = vcab::level::paramInfo (id);
     auto& apvts = proc.state();
     auto c = std::make_unique<Control>();
     c->id = id;
@@ -44,22 +44,22 @@ VcabLevelEditor::Control& VcabLevelEditor::add (vcab::P id, bool withLabel)
     }
     switch (info.type)
     {
-        case vcab::ParamType::choice:
+        case vcab::level::ParamType::choice:
             c->combo = std::make_unique<juce::ComboBox>();
             for (size_t i = 0; i < info.choices.size(); ++i)
                 c->combo->addItem (utf8 (info.choices[i]), static_cast<int> (i) + 1);
             c->combo->setTooltip (help);
             addAndMakeVisible (*c->combo);
-            if (id != vcab::P::inputChannel) // 入力チャンネルは「自動」の文字が変わるので、自前でつなぐ（timerCallback）
+            if (id != vcab::level::P::inputChannel) // 入力チャンネルは「自動」の文字が変わるので、自前でつなぐ（timerCallback）
                 c->comboAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (apvts, info.key, *c->combo);
             break;
-        case vcab::ParamType::toggle:
+        case vcab::level::ParamType::toggle:
             c->toggle = std::make_unique<juce::ToggleButton> (utf8 (info.name));
             c->toggle->setTooltip (help);
             addAndMakeVisible (*c->toggle);
             c->buttonAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (apvts, info.key, *c->toggle);
             break;
-        case vcab::ParamType::real:
+        case vcab::level::ParamType::real:
             c->slider = std::make_unique<juce::Slider> (juce::Slider::LinearBar, juce::Slider::TextBoxLeft);
             c->slider->setTooltip (help);
             addAndMakeVisible (*c->slider);
@@ -77,14 +77,14 @@ VcabLevelEditor::VcabLevelEditor (VcabLevelProcessor& p)
     lookAndFeel.setTooltipAvoid (&display, this); // グラフの説明は、グラフの外に出す
 
     // 上の段
-    add (vcab::P::bypass, false);
+    add (vcab::level::P::bypass, false);
     {
-        auto& input = add (vcab::P::inputChannel, true);
+        auto& input = add (vcab::level::P::inputChannel, true);
         input.combo->onChange = [this, combo = input.combo.get()]
         {
             const int index = combo->getSelectedItemIndex();
-            auto* param = proc.param (vcab::P::inputChannel);
-            if (index < 0 || index == static_cast<int> (std::lround (proc.value (vcab::P::inputChannel))))
+            auto* param = proc.param (vcab::level::P::inputChannel);
+            if (index < 0 || index == static_cast<int> (std::lround (proc.value (vcab::level::P::inputChannel))))
                 return;
             param->beginChangeGesture();
             param->setValueNotifyingHost (param->convertTo0to1 (static_cast<float> (index)));
@@ -93,26 +93,26 @@ VcabLevelEditor::VcabLevelEditor (VcabLevelProcessor& p)
     }
 
     // 段（処理の順）
-    add (vcab::P::gateOn, false);
+    add (vcab::level::P::gateOn, false);
     for (const auto& column : kGateGrid)
         for (auto id : column)
-            if (id != vcab::P::count)
+            if (id != vcab::level::P::count)
                 add (id, true);
-    add (vcab::P::compOn, false);
+    add (vcab::level::P::compOn, false);
     for (const auto& column : kCompGrid)
         for (auto id : column)
-            if (id != vcab::P::count)
+            if (id != vcab::level::P::count)
                 add (id, true);
-    add (vcab::P::reverbOn, false);
+    add (vcab::level::P::reverbOn, false);
     for (const auto& column : kReverbGrid)
         for (auto id : column)
-            if (id != vcab::P::count)
+            if (id != vcab::level::P::count)
                 add (id, true);
-    add (vcab::P::gainOn, false);
-    add (vcab::P::gain, false); // 名前はオン/オフのチェックボックスと同じなので出さない
-    add (vcab::P::limiterOn, false);
-    add (vcab::P::limiterCeiling, true);
-    add (vcab::P::limiterRelease, true);
+    add (vcab::level::P::gainOn, false);
+    add (vcab::level::P::gain, false); // 名前はオン/オフのチェックボックスと同じなので出さない
+    add (vcab::level::P::limiterOn, false);
+    add (vcab::level::P::limiterCeiling, true);
+    add (vcab::level::P::limiterRelease, true);
 
     resetButton.setButtonText (utf8 ("設定値初期化"));
     resetButton.setTooltip (utf8 ("すべての設定を初期値に戻します（入力チャンネルは戻しません）。押すと確認が出ます。"));
@@ -154,7 +154,7 @@ VcabLevelEditor::~VcabLevelEditor()
     setLookAndFeel (nullptr);
 }
 
-VcabLevelEditor::Control* VcabLevelEditor::control (vcab::P id)
+VcabLevelEditor::Control* VcabLevelEditor::control (vcab::level::P id)
 {
     for (auto& c : controls)
         if (c->id == id)
@@ -178,18 +178,18 @@ void VcabLevelEditor::resized()
     auto r = getLocalBounds().reduced (kMargin, 0);
     const juce::Font font { juce::FontOptions (kFont) };
     auto textWidth = [&font] (const juce::String& t) { return juce::roundToInt (juce::GlyphArrangement::getStringWidth (font, t)); };
-    auto labelWidth = [&] (std::initializer_list<vcab::P> ids)
+    auto labelWidth = [&] (std::initializer_list<vcab::level::P> ids)
     {
         int w = 0;
         for (auto id : ids)
-            if (id != vcab::P::count)
+            if (id != vcab::level::P::count)
                 w = std::max (w, textWidth (control (id)->label.getText()));
         return w + kLabelInset + kLabelGap;
     };
     // 名前（幅 lw。0 なら名前なし）とバーを 1 行に置く
-    auto place = [this] (vcab::P id, juce::Rectangle<int> line, int lw)
+    auto place = [this] (vcab::level::P id, juce::Rectangle<int> line, int lw)
     {
-        if (id == vcab::P::count)
+        if (id == vcab::level::P::count)
             return;
         auto* c = control (id);
         line = line.reduced (0, 3);
@@ -202,7 +202,7 @@ void VcabLevelEditor::resized()
     {
         auto h = r.removeFromTop (kHeader).reduced (0, 5);
         h.removeFromLeft (118);
-        control (vcab::P::bypass)->toggle->setBounds (h.removeFromLeft (110));
+        control (vcab::level::P::bypass)->toggle->setBounds (h.removeFromLeft (110));
         resetButton.setBounds (h.removeFromRight (kButtonWidth));
         h.removeFromRight (6);
         if (audioSettingsButton.isVisible())
@@ -212,7 +212,7 @@ void VcabLevelEditor::resized()
         }
         else
             h.removeFromRight (4);
-        auto* input = control (vcab::P::inputChannel);
+        auto* input = control (vcab::level::P::inputChannel);
         input->combo->setBounds (h.removeFromRight (kInputComboWidth));
         input->label.setBounds (h.removeFromRight (textWidth (input->label.getText()) + kLabelInset + kLabelGap));
     }
@@ -239,7 +239,7 @@ void VcabLevelEditor::resized()
                             labelWidth ({ kReverbGrid[c][0], kReverbGrid[c][1] }) });
         labels += lw[c];
     }
-    auto layoutGrid = [&] (juce::Rectangle<int> area, vcab::P onId, const vcab::P (&grid)[3][2])
+    auto layoutGrid = [&] (juce::Rectangle<int> area, vcab::level::P onId, const vcab::level::P (&grid)[3][2])
     {
         auto s = area.reduced (8, 6);
         control (onId)->toggle->setBounds (s.removeFromLeft (kStageWidth).removeFromTop (kRow).reduced (0, 3));
@@ -252,9 +252,9 @@ void VcabLevelEditor::resized()
             place (grid[c][1], col.removeFromTop (kRow), lw[c]);
         }
     };
-    layoutGrid (gateArea, vcab::P::gateOn, kGateGrid);
-    layoutGrid (compArea, vcab::P::compOn, kCompGrid);
-    layoutGrid (reverbArea, vcab::P::reverbOn, kReverbGrid);
+    layoutGrid (gateArea, vcab::level::P::gateOn, kGateGrid);
+    layoutGrid (compArea, vcab::level::P::compOn, kCompGrid);
+    layoutGrid (reverbArea, vcab::level::P::reverbOn, kReverbGrid);
 
     // ゲイン ｜ リミッター
     {
@@ -263,23 +263,23 @@ void VcabLevelEditor::resized()
         limiterArea = lastRow;
 
         auto s = gainArea.reduced (8, 6);
-        control (vcab::P::gainOn)->toggle->setBounds (s.removeFromLeft (kStageWidth).reduced (0, 3));
-        place (vcab::P::gain, s, 0);
+        control (vcab::level::P::gainOn)->toggle->setBounds (s.removeFromLeft (kStageWidth).reduced (0, 3));
+        place (vcab::level::P::gain, s, 0);
 
         auto t = limiterArea.reduced (8, 6);
-        control (vcab::P::limiterOn)->toggle->setBounds (t.removeFromLeft (kStageWidth).reduced (0, 3));
-        const int lw1 = labelWidth ({ vcab::P::limiterCeiling }), lw2 = labelWidth ({ vcab::P::limiterRelease });
+        control (vcab::level::P::limiterOn)->toggle->setBounds (t.removeFromLeft (kStageWidth).reduced (0, 3));
+        const int lw1 = labelWidth ({ vcab::level::P::limiterCeiling }), lw2 = labelWidth ({ vcab::level::P::limiterRelease });
         const int bar = (t.getWidth() - lw1 - lw2 - kColumnGap) / 2;
-        place (vcab::P::limiterCeiling, t.removeFromLeft (lw1 + bar), lw1);
+        place (vcab::level::P::limiterCeiling, t.removeFromLeft (lw1 + bar), lw1);
         t.removeFromLeft (kColumnGap);
-        place (vcab::P::limiterRelease, t, lw2);
+        place (vcab::level::P::limiterRelease, t, lw2);
     }
 }
 
 void VcabLevelEditor::timerCallback()
 {
     const auto s = proc.currentSettings();
-    auto dim = [this] (vcab::P id, bool on)
+    auto dim = [this] (vcab::level::P id, bool on)
     {
         if (auto* c = control (id))
             for (juce::Component* comp : { static_cast<juce::Component*> (c->slider.get()), static_cast<juce::Component*> (&c->label) })
@@ -296,15 +296,15 @@ void VcabLevelEditor::timerCallback()
     for (const auto& column : kReverbGrid)
         for (auto id : column)
             dim (id, s.reverb.on);
-    dim (vcab::P::gain, s.gain.on);
-    dim (vcab::P::limiterCeiling, s.limiter.on);
-    dim (vcab::P::limiterRelease, s.limiter.on);
+    dim (vcab::level::P::gain, s.gain.on);
+    dim (vcab::level::P::limiterCeiling, s.limiter.on);
+    dim (vcab::level::P::limiterRelease, s.limiter.on);
 
     // 入力チャンネルの「自動」に、いま使っているチャンネルを添える
-    if (auto* c = control (vcab::P::inputChannel))
+    if (auto* c = control (vcab::level::P::inputChannel))
     {
         const auto text = utf8 ("自動（") + (proc.usedInputChannel.load() == 1 ? "2" : "1") + utf8 ("ch を使用中）");
-        const auto& info = vcab::paramInfo (vcab::P::inputChannel);
+        const auto& info = vcab::level::paramInfo (vcab::level::P::inputChannel);
         auto* combo = c->combo.get();
         if (combo->getItemText (0) != text && ! combo->isPopupActive())
         {
@@ -313,7 +313,7 @@ void VcabLevelEditor::timerCallback()
             for (size_t i = 1; i < info.choices.size(); ++i)
                 combo->addItem (utf8 (info.choices[i]), static_cast<int> (i) + 1);
         }
-        const int index = static_cast<int> (std::lround (proc.value (vcab::P::inputChannel)));
+        const int index = static_cast<int> (std::lround (proc.value (vcab::level::P::inputChannel)));
         if (combo->getSelectedItemIndex() != index)
             combo->setSelectedItemIndex (index, juce::dontSendNotification);
     }

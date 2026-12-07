@@ -16,7 +16,7 @@
 #include <atomic>
 #include <vector>
 
-namespace vcab
+namespace vcab::level
 {
 
 // 画面用の 10ms ごとの値（8 章）
@@ -28,6 +28,7 @@ struct MeterFrame
     float compDb = 0.0f;       // コンプの削り量（dB、0 以上。区切りの中の最大）
     float limiterDb = 0.0f;    // リミッターの削り量（dB、0 以上。区切りの中の最大）
     float gateDb = 0.0f;       // ゲートの倍率（dB、0 以下。区切りの中の最小）
+    float detectDb = -120.0f;  // ゲートが判定している音の山（dBFS。単体では入力と同じ。VcabOne の先読みのときは別の音）
 };
 
 // 書き手 1（音の処理）、読み手 1（画面）。ロックしない。あふれた分は捨てる
@@ -68,7 +69,10 @@ public:
     void setSettings (const Settings& s);
 
     // data: 入力（1 チャンネル）を受け取り、出力に書き換える
-    void process (float* data, int n);
+    // detect: ゲートの判定に使う音（nullptr なら data。VcabOne の先読み用。単体は使わない）
+    void process (float* data, int n, const float* detect = nullptr);
+    // ゲートのホールドに足す標本数（VcabOne の先読み用。detect を先に渡す分。単体は 0）
+    void setGateExtraHold (int samples) { gate.setExtraHold (samples); }
 
     int latency() const { return limiter.latency(); }
     double sampleRate() const { return fs; }
@@ -99,11 +103,11 @@ private:
 
     // 画面用の区切り
     int frameLength = 480, frameFill = 0;
-    float frameInPeak = 0.0f, frameOutPeak = 0.0f, frameGateMin = 1.0f, frameLimiterMin = 1.0f, frameComp = 0.0f;
+    float frameInPeak = 0.0f, frameOutPeak = 0.0f, frameDetectPeak = 0.0f, frameGateMin = 1.0f, frameLimiterMin = 1.0f, frameComp = 0.0f;
     std::vector<MeterFrame>* frameLog = nullptr;
 
-    void processChunk (float* data, int n);
+    void processChunk (float* data, int n, const float* detect);
     void finishFrame (float rmsDb);
 };
 
-} // namespace vcab
+} // namespace vcab::level

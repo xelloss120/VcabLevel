@@ -4,7 +4,7 @@
 #include <cassert>
 #include <cmath>
 
-namespace vcab
+namespace vcab::level
 {
 
 namespace
@@ -226,4 +226,4 @@ float staticCurveDb (const Settings& s, float x)
     return y;
 }
 
-} // namespace vcab
+} // namespace vcab::level

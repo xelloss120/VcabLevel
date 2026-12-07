@@ -29,7 +29,7 @@ void dashedLine (juce::Graphics& g, float x0, float x1, float y)
 
 DisplayView::DisplayView (VcabLevelProcessor& p) : proc (p)
 {
-    history.assign (kHistoryFrames, vcab::MeterFrame {});
+    history.assign (kHistoryFrames, vcab::level::MeterFrame {});
     settings = proc.currentSettings();
     startTimerHz (kTimerHz);
 }
@@ -53,7 +53,7 @@ void DisplayView::timerCallback()
 {
     settings = proc.currentSettings();
     float inPeak = -120.0f, outPeak = -120.0f, compPeak = 0.0f, limiterPeak = 0.0f;
-    vcab::MeterFrame f;
+    vcab::level::MeterFrame f;
     while (proc.meters().pop (f))
     {
         history[static_cast<size_t> (historyPos)] = f;
@@ -119,7 +119,7 @@ void DisplayView::paintHistory (juce::Graphics& g, juce::Rectangle<float> area)
     }
 
     const float dx = a.getWidth() / static_cast<float> (kHistoryFrames - 1);
-    auto frameAt = [this] (int i) -> const vcab::MeterFrame& // i = 0 が一番古い
+    auto frameAt = [this] (int i) -> const vcab::level::MeterFrame& // i = 0 が一番古い
     { return history[static_cast<size_t> ((historyPos + i) % kHistoryFrames)]; };
 
     // ゲートが閉じていた所
@@ -239,7 +239,7 @@ void DisplayView::paintTransfer (juce::Graphics& g, juce::Rectangle<float> area)
     for (int i = 0; i <= 288; ++i)
     {
         const float x = kMinDb + (kMaxDb - kMinDb) * static_cast<float> (i) / 288.0f;
-        const float y = vcab::staticCurveDb (settings, x);
+        const float y = vcab::level::staticCurveDb (settings, x);
         if (i == 0)
             curve.startNewSubPath (xFor (x), yFor (y));
         else
@@ -251,7 +251,7 @@ void DisplayView::paintTransfer (juce::Graphics& g, juce::Rectangle<float> area)
     g.strokePath (curve, juce::PathStrokeType (2.0f));
     // いまの入力
     // （特性の線が一番下より下にある所、ゲートが閉じる所では出さない）
-    const float dotY = vcab::staticCurveDb (settings, latest.rmsDb);
+    const float dotY = vcab::level::staticCurveDb (settings, latest.rmsDb);
     if (latest.rmsDb > kMinDb && dotY > kMinDb)
     {
         const float y = dotY;

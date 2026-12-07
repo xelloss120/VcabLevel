@@ -21,7 +21,7 @@ public:
 private:
     struct Control
     {
-        vcab::P id;
+        vcab::level::P id;
         juce::Label label;
         std::unique_ptr<juce::Slider> slider;
         std::unique_ptr<juce::ComboBox> combo;
@@ -39,7 +39,7 @@ private:
     juce::TextButton resetButton, audioSettingsButton;
     juce::Rectangle<int> gateArea, compArea, reverbArea, gainArea, limiterArea; // 操作の帯（paint で下地を描く）
 
-    Control* control (vcab::P id);
-    Control& add (vcab::P id, bool withLabel);
+    Control* control (vcab::level::P id);
+    Control& add (vcab::level::P id, bool withLabel);
     void timerCallback() override;
 };

@@ -34,7 +34,7 @@ struct Event
 
 bool applySetting (VcabLevelProcessor& processor, const std::string& key, float value)
 {
-    for (const auto& p : vcab::paramTable())
+    for (const auto& p : vcab::level::paramTable())
         if (key == p.key)
         {
             auto* param = processor.param (p.id);

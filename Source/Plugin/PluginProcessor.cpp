@@ -9,13 +9,13 @@ juce::String u8 (const char* s) { return juce::String (juce::CharPointer_UTF8 (s
 juce::AudioProcessorValueTreeState::ParameterLayout VcabLevelProcessor::createLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
-    for (const auto& p : vcab::paramTable())
+    for (const auto& p : vcab::level::paramTable())
     {
         const juce::ParameterID id { p.key, 1 };
-        const bool automatable = ! vcab::isUiSetting (p.id);
+        const bool automatable = ! vcab::level::isUiSetting (p.id);
         switch (p.type)
         {
-            case vcab::ParamType::real:
+            case vcab::level::ParamType::real:
             {
                 juce::NormalisableRange<float> range (p.minValue, p.maxValue, p.step);
                 if (p.skewCentre > 0.0f)
@@ -45,11 +45,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout VcabLevelProcessor::createLa
                         })));
                 break;
             }
-            case vcab::ParamType::toggle:
+            case vcab::level::ParamType::toggle:
                 layout.add (std::make_unique<juce::AudioParameterBool> (
                     id, u8 (p.name), p.defaultValue >= 0.5f, juce::AudioParameterBoolAttributes().withAutomatable (automatable)));
                 break;
-            case vcab::ParamType::choice:
+            case vcab::level::ParamType::choice:
             {
                 juce::StringArray choices;
                 for (const auto* c : p.choices)
@@ -69,7 +69,7 @@ VcabLevelProcessor::VcabLevelProcessor()
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "VcabLevel", createLayout())
 {
-    for (const auto& p : vcab::paramTable())
+    for (const auto& p : vcab::level::paramTable())
         params[static_cast<size_t> (p.id)] = apvts.getParameter (p.key);
 }
 
@@ -84,17 +84,17 @@ bool VcabLevelProcessor::isBusesLayoutSupported (const BusesLayout& layouts) con
 double VcabLevelProcessor::getTailLengthSeconds() const
 {
     constexpr double kLatencyTail = 0.01;
-    if (value (vcab::P::reverbOn) < 0.5f)
+    if (value (vcab::level::P::reverbOn) < 0.5f)
         return kLatencyTail;
-    return kLatencyTail + 0.001 * value (vcab::P::reverbPredelay) + value (vcab::P::reverbTime);
+    return kLatencyTail + 0.001 * value (vcab::level::P::reverbPredelay) + value (vcab::level::P::reverbTime);
 }
 
-vcab::Settings VcabLevelProcessor::currentSettings() const
+vcab::level::Settings VcabLevelProcessor::currentSettings() const
 {
-    std::array<float, vcab::kNumParams> v {};
-    for (int i = 0; i < vcab::kNumParams; ++i)
-        v[static_cast<size_t> (i)] = value (static_cast<vcab::P> (i));
-    return vcab::Settings::fromValues (v);
+    std::array<float, vcab::level::kNumParams> v {};
+    for (int i = 0; i < vcab::level::kNumParams; ++i)
+        v[static_cast<size_t> (i)] = value (static_cast<vcab::level::P> (i));
+    return vcab::level::Settings::fromValues (v);
 }
 
 void VcabLevelProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
@@ -206,9 +206,9 @@ juce::AudioProcessorEditor* VcabLevelProcessor::createEditor()
 void VcabLevelProcessor::resetAllParameters()
 {
     // 入力チャンネルは環境（オーディオインターフェース）に合わせた設定なので、戻さない
-    for (const auto& p : vcab::paramTable())
+    for (const auto& p : vcab::level::paramTable())
     {
-        if (vcab::isUiSetting (p.id))
+        if (vcab::level::isUiSetting (p.id))
             continue;
         // ホストに 1 回の操作として伝える（オートメーションの書き込みや元に戻すで、値が飛ばないように）
         auto* ranged = param (p.id);

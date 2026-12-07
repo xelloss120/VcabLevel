@@ -1,5 +1,5 @@
 // 画面のグラフ（8 章）。左から、時間の流れ（直近 5 秒）、入出力の特性、メーター（入力・コンプ・リミッター・出力）。
-// 音の処理が 10ms ごとに書く値（vcab::MeterFrame）を、画面のタイマーで読んで描く。
+// 音の処理が 10ms ごとに書く値（vcab::level::MeterFrame）を、画面のタイマーで読んで描く。
 #pragma once
 
 #include "PluginProcessor.h"
@@ -27,12 +27,12 @@ private:
     static constexpr float kMaxReductionDb = 24.0f;        // 削り量のメーターの目盛り
 
     VcabLevelProcessor& proc;
-    vcab::Settings settings;
+    vcab::level::Settings settings;
 
     // 時間の流れ（輪。historyPos が次に書く所）
-    std::vector<vcab::MeterFrame> history;
+    std::vector<vcab::level::MeterFrame> history;
     int historyPos = 0;
-    vcab::MeterFrame latest;
+    vcab::level::MeterFrame latest;
 
     // メーターの表示（すぐ上がり、ゆっくり下がる）
     float shownIn = -120.0f, shownOut = -120.0f, shownComp = 0.0f, shownLimiter = 0.0f;

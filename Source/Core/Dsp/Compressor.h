@@ -3,7 +3,7 @@
 
 #include "../Params.h"
 
-namespace vcab
+namespace vcab::level
 {
 
 class Compressor
@@ -30,4 +30,4 @@ private:
     void update();
 };
 
-} // namespace vcab
+} // namespace vcab::level

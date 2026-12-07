@@ -49,7 +49,7 @@ static int run (int argc, char** argv)
         return 1;
     }
 
-    auto values = vcab::defaultValues();
+    auto values = vcab::level::defaultValues();
     int block = 256;
     std::string tracePath;
     struct Change { double at; int id; float value; };
@@ -58,10 +58,10 @@ static int run (int argc, char** argv)
     auto parseKeyValue = [] (const std::string& a, float& out) -> int
     {
         const auto eq = a.find ('=');
-        const int id = eq == std::string::npos ? -1 : vcab::findParamByKey (a.substr (0, eq));
+        const int id = eq == std::string::npos ? -1 : vcab::level::findParamByKey (a.substr (0, eq));
         if (id < 0)
             return -1;
-        const auto& info = vcab::paramInfo (static_cast<vcab::P> (id));
+        const auto& info = vcab::level::paramInfo (static_cast<vcab::level::P> (id));
         float v = std::stof (a.substr (eq + 1));
         if (std::isnan (v))
             v = info.defaultValue;
@@ -107,7 +107,7 @@ static int run (int argc, char** argv)
         }
         values[static_cast<size_t> (id)] = v;
     }
-    const auto settings = vcab::Settings::fromValues (values);
+    const auto settings = vcab::level::Settings::fromValues (values);
 
     juce::AudioFormatManager formats;
     formats.registerBasicFormats();
@@ -136,13 +136,13 @@ static int run (int argc, char** argv)
         const float* c0 = input.getReadPointer (0);
         const float* c1 = input.getReadPointer (numCh > 1 ? 1 : 0);
         for (int i = 0; i < len; ++i)
-            data[static_cast<size_t> (i)] = ch == vcab::InputChannel::ch2       ? c1[i]
-                                            : ch == vcab::InputChannel::average ? 0.5f * (c0[i] + c1[i])
+            data[static_cast<size_t> (i)] = ch == vcab::level::InputChannel::ch2       ? c1[i]
+                                            : ch == vcab::level::InputChannel::average ? 0.5f * (c0[i] + c1[i])
                                                                                 : c0[i];
     }
 
-    vcab::Engine engine;
-    std::vector<vcab::MeterFrame> trace;
+    vcab::level::Engine engine;
+    std::vector<vcab::level::MeterFrame> trace;
     if (! tracePath.empty())
     {
         trace.reserve (static_cast<size_t> (len / (0.01 * fs)) + 16);
@@ -171,7 +171,7 @@ static int run (int argc, char** argv)
         }
         if (changed)
         {
-            const auto s2 = vcab::Settings::fromValues (values);
+            const auto s2 = vcab::level::Settings::fromValues (values);
             engine.setSettings (s2);
         }
         if (nextChange < changes.size())

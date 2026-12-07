@@ -206,6 +206,7 @@ python Tools/Check/check.py
 ### 構成
 
 - `Source/Core/`（JUCE に依存しない）
+  - 名前空間は `vcab::level`（2026-12-03。VcabOne が単体 4 つの Core をまとめて使うので、`Engine`・`Params` などの名前がぶつからないように分けた。音は変わらない）。
   - `Params.*`: パラメータの表と、処理に渡す設定（Settings）。入出力の特性の式（`staticCurveDb`、`compReductionDb`）も持ち、画面と音の処理で同じ式を使う。
   - `Engine.*`: 全体（2 章）。各段のオン/オフとバイパスは 10ms の直線でつなぐ（オフの段は倍率を 1 に寄せる）。ゲインは 20ms の 1 次でならす。バイパスの元の音は遅延の分だけ遅らせる。画面用の 10ms ごとの値（`MeterFrame`）を、ロックしない輪（`MeterRing`）に書く。申告より大きな塊は区切って処理する。
   - `Dsp/Gate.*`（3 章）、`Dsp/Compressor.*`（4 章）、`Dsp/Limiter.*`（6 章）、`Dsp/Reverb.*`（12 章）。ゲートとコンプは倍率（下げる量）を返すだけで、音にかけるのは Engine。
