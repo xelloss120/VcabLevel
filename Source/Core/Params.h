@@ -66,10 +66,10 @@ bool isUiSetting (P id); // 入力チャンネルなど（オートメーショ�
 struct GateSettings
 {
     bool on = true;
-    float threshold = -42.0f;  // 開く線（dBFS）
+    float threshold = -48.0f;  // 開く線（dBFS）
     float hysteresis = 3.0f;   // 閉じる線を開く線よりこれだけ下げる（dB）
     float attackMs = 3.0f;
-    float holdMs = 100.0f;
+    float holdMs = 150.0f;
     float releaseMs = 300.0f;  // 閉じると必ず無音（減衰量のつまみは外した。3 章）
 };
 
@@ -95,7 +95,7 @@ struct GainSettings
 struct ReverbSettings
 {
     bool on = false;
-    float levelDb = -18.0f;    // 響きの量（元の声は変えない）
+    float levelDb = -24.0f;    // 響きの量（元の声は変えない）
     float timeS = 1.5f;        // 響きが 60dB 小さくなるまでの時間（秒）
     float predelayMs = 35.0f;
     float highCutHz = 6000.0f;
