@@ -18,11 +18,11 @@ constexpr float kQuietMargin = 1.001f;
 void Limiter::prepare (double sampleRate)
 {
     fs = sampleRate;
-    lookahead = std::max (kDetectDelay + 2, static_cast<int> (std::lround (kLookaheadSeconds * fs)));
-    window = lookahead - kDetectDelay + 1;
+    lookaheadSamples = std::max (kDetectDelay + 2, static_cast<int> (std::lround (kLookaheadSeconds * fs)));
+    window = lookaheadSamples - kDetectDelay + 1;
 
     int size = 1;
-    while (size < lookahead + kTaps + 4)
+    while (size < lookaheadSamples + kTaps + 4)
         size <<= 1;
     ring.assign (static_cast<size_t> (size + kTaps), 0.0f);
     ringMask = size - 1;
@@ -96,12 +96,13 @@ void Limiter::reset()
     dqHead = 0;
     dqSize = 0;
     held = 1.0f;
+    heldNow = 1.0f;
     std::fill (box.begin(), box.end(), 1.0f);
     boxPos = 0;
     boxSum = static_cast<double> (window);
 }
 
-float Limiter::next (float x, float& gain)
+Limiter::Output Limiter::next (float x)
 {
     const int w = static_cast<int> (pos & ringMask);
     ring[static_cast<size_t> (w)] = x;
@@ -129,7 +130,7 @@ float Limiter::next (float x, float& gain)
     prevInterval = interval;
 
     // 2. 必要な倍率
-    const float r = peak > ceilingLin ? ceilingLin / peak : 1.0f;
+    const float r = requiredGain (peak);
 
     // 3. 直近 W 個の最小値
     const int cap = window + 1;
@@ -145,20 +146,20 @@ float Limiter::next (float x, float& gain)
         --dqSize;
     }
     const float h = dqValue[static_cast<size_t> (dqHead)];
-    // 下げるのは即座、戻すのはリリースでならす（h 以下に保つので、収まる保証は崩れない）
-    held = h < held ? h : h + (held - h) * releaseCoef;
+    held = follow (held, h); // h 以下に保つので、収まる保証は崩れない
 
     // 4. 移動平均
     boxSum += static_cast<double> (held) - box[static_cast<size_t> (boxPos)];
     box[static_cast<size_t> (boxPos)] = held;
     boxPos = boxPos + 1 == window ? 0 : boxPos + 1;
-    gain = static_cast<float> (boxSum / window);
-    if (gain > 1.0f)
-        gain = 1.0f;
+    const float gainAhead = std::min (1.0f, static_cast<float> (boxSum / window));
 
-    const float out = sampleAt (pos - lookahead);
+    // 先読みなし: いまの標本と、いま分かった点と点の間の山の、厳しいほうまで即座に下げる
+    heldNow = follow (heldNow, std::min (r, requiredGain (std::abs (x))));
+
+    const float delayed = sampleAt (pos - lookaheadSamples);
     ++pos;
-    return out;
+    return { delayed, gainAhead, heldNow };
 }
 
 } // namespace vcab::level

@@ -12,6 +12,7 @@ constexpr int kInputComboWidth = 176; // ほかの 3 つの入力チャンネル
 constexpr int kLabelInset = 5;        // Label の文字の左の余白（JUCE の標準）
 constexpr int kLabelGap = 8;          // 名前と部品の隙間
 constexpr int kStageWidth = 118;      // 段の名前（オン/オフ）の列
+constexpr int kLookaheadWidth = 84;   // リミッターの「先読み」
 constexpr int kPanelGap = 6;
 constexpr int kColumnGap = 14;
 constexpr int kTimerHz = 30;
@@ -113,6 +114,7 @@ VcabLevelEditor::VcabLevelEditor (VcabLevelProcessor& p)
     add (vcab::level::P::limiterOn, false);
     add (vcab::level::P::limiterCeiling, true);
     add (vcab::level::P::limiterRelease, true);
+    add (vcab::level::P::limiterLookahead, false);
 
     resetButton.setButtonText (utf8 ("設定値初期化"));
     resetButton.setTooltip (utf8 ("すべての設定を初期値に戻します（入力チャンネルは戻しません）。押すと確認が出ます。"));
@@ -258,7 +260,7 @@ void VcabLevelEditor::resized()
 
     // ゲイン ｜ リミッター
     {
-        gainArea = lastRow.removeFromLeft (lastRow.getWidth() * 2 / 5);
+        gainArea = lastRow.removeFromLeft (lastRow.getWidth() * 3 / 10);
         lastRow.removeFromLeft (kPanelGap);
         limiterArea = lastRow;
 
@@ -268,6 +270,9 @@ void VcabLevelEditor::resized()
 
         auto t = limiterArea.reduced (8, 6);
         control (vcab::level::P::limiterOn)->toggle->setBounds (t.removeFromLeft (kStageWidth).reduced (0, 3));
+        auto* ahead = control (vcab::level::P::limiterLookahead)->toggle.get();
+        ahead->setBounds (t.removeFromRight (kLookaheadWidth).reduced (0, 3));
+        t.removeFromRight (kColumnGap);
         const int lw1 = labelWidth ({ vcab::level::P::limiterCeiling }), lw2 = labelWidth ({ vcab::level::P::limiterRelease });
         const int bar = (t.getWidth() - lw1 - lw2 - kColumnGap) / 2;
         place (vcab::level::P::limiterCeiling, t.removeFromLeft (lw1 + bar), lw1);
@@ -281,10 +286,15 @@ void VcabLevelEditor::timerCallback()
     const auto s = proc.currentSettings();
     auto dim = [this] (vcab::level::P id, bool on)
     {
-        if (auto* c = control (id))
-            for (juce::Component* comp : { static_cast<juce::Component*> (c->slider.get()), static_cast<juce::Component*> (&c->label) })
-                if (comp != nullptr)
-                    comp->setAlpha (on ? 1.0f : 0.45f);
+        auto* c = control (id);
+        if (c == nullptr)
+            return;
+        const float alpha = on ? 1.0f : 0.45f;
+        c->label.setAlpha (alpha);
+        if (c->slider != nullptr)
+            c->slider->setAlpha (alpha);
+        if (c->toggle != nullptr)
+            c->toggle->setAlpha (alpha);
     };
     // オフにした段の部品は薄くする（操作はできる）
     for (const auto& column : kGateGrid)
@@ -297,8 +307,8 @@ void VcabLevelEditor::timerCallback()
         for (auto id : column)
             dim (id, s.reverb.on);
     dim (vcab::level::P::gain, s.gain.on);
-    dim (vcab::level::P::limiterCeiling, s.limiter.on);
-    dim (vcab::level::P::limiterRelease, s.limiter.on);
+    for (auto id : { vcab::level::P::limiterCeiling, vcab::level::P::limiterRelease, vcab::level::P::limiterLookahead })
+        dim (id, s.limiter.on);
 
     // 入力チャンネルの「自動」に、いま使っているチャンネルを添える
     if (auto* c = control (vcab::level::P::inputChannel))

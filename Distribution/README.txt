@@ -1,7 +1,7 @@
-VcabLevel 1.1.1
+VcabLevel 1.2.0
 ===============
 
-声のための、ゲート・コンプ・ゲイン・リミッターと、リバーブです。遅延は 1ms です。
+声のための、ゲート・コンプ・ゲイン・リミッターと、リバーブです。遅延は 1ms です（リミッターの先読みをオフにすると 0）。
 対応: Windows（64bit）
 
 ■ 中身
@@ -49,5 +49,5 @@ VcabLevel 1.1.1
   AGPLv3（LICENSE.txt）。使っているライブラリのライセンスは
   THIRD_PARTY_LICENSES.md にあります（GPLv3 の本文は GPL-3.0.txt）。
   この版のソースコード:
-    https://github.com/xelloss120/VcabLevel/releases/tag/v1.1.1
+    https://github.com/xelloss120/VcabLevel/releases/tag/v1.2.0
   VST is a trademark of Steinberg Media Technologies GmbH.

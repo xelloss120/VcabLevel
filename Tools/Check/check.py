@@ -203,6 +203,32 @@ outs = [render(mix, fs, args + ['--block', str(b)], f'block_{b}')[0] for b in (1
 diff = max(np.max(np.abs(outs[0] - o)) for o in outs[1:])
 check(diff == 0.0, f'処理の塊（1 / 7 / 256 / 4096 標本）で出力が変わらない（全部の段、途中の変更あり。最大の差 {diff:.3g}）')
 
+# 7. リミッターの先読みなし（遅延 0）
+AHEAD_OFF = ['limiter_lookahead=0']
+for rate in (44100, 48000, 96000):
+    x = (rng.standard_normal(rate) * 0.1).astype(np.float32).astype(np.float64)
+    y, lat, _ = render(x, rate, ALL_OFF + AHEAD_OFF, f'ahead_pass_{rate}')
+    check(lat == 0 and np.array_equal(y, x), f'先読みなし {rate}Hz: 遅延の報告 {lat} 標本、全部オフで元の音と同じ')
+for ceiling in (-3.0, -0.1):
+    for name, x in cases.items():
+        y, _, _ = render(x, fs, [f'limiter_ceiling={ceiling}', 'gain=12', 'gate_on=0'] + AHEAD_OFF, f'ahead_{name}')
+        peak = db(np.max(np.abs(y)))
+        check(peak <= ceiling + 0.001, f'先読みなし（上限 {ceiling}、ゲイン +12）{name}: 標本の山 {peak:.2f}dBFS（参考 点の間も含めた山 {true_peak_db(y):.2f}）')
+# 再生中の切り替え: 10ms でつないだ後は、切り替えた先の遅延の素通しになる。つなぎで標本の段差ができない
+x = (0.5 * np.sin(2 * np.pi * 200 * t)).astype(np.float32).astype(np.float64)
+for first in (1, 0):
+    y, _, _ = render(x, fs, ALL_OFF + [f'limiter_lookahead={first}', '--set-at', '1.0', f'limiter_lookahead={1 - first}'], f'ahead_switch_{first}')
+    d = 0 if first else 48
+    a = int(1.02 * fs)
+    diff = np.max(np.abs(y[a:] - x[a - d:len(x) - d]))
+    step, normal = np.max(np.abs(np.diff(y[fs - 10:a]))), np.max(np.abs(np.diff(x)))
+    check(diff == 0.0 and step < normal * 1.2, f'先読み {first} → {1 - first}: 20ms 後は遅延 {d} 標本の素通し（差 {diff:.3g}）、標本の間の動きは最大 {step / normal:.2f} 倍')
+args = ['reverb_on=1', 'gain=12', '--set-at', '0.6', 'limiter_lookahead=0', '--set-at', '1.1', 'limiter_ceiling=-9',
+        '--set-at', '1.4', 'bypass=1', '--set-at', '1.5', 'limiter_lookahead=1', '--set-at', '1.6', 'bypass=0']
+outs = [render(mix, fs, args + ['--block', str(b)], f'ahead_block_{b}')[0] for b in (1, 7, 256, 4096)]
+diff = max(np.max(np.abs(outs[0] - o)) for o in outs[1:])
+check(diff == 0.0, f'先読みの切り替えを含めて、処理の塊（1 / 7 / 256 / 4096 標本）で出力が変わらない（最大の差 {diff:.3g}）')
+
 # 参考（合否に入れない。6 章の「切り替えの直後」）: 再生中にリミッターをオンにした直後と、上限を下げた直後の 10ms の山
 sine = np.sin(2 * np.pi * 997 * t)
 y, lat, _ = render(sine, fs, ['gate_on=0', 'gain=12', 'limiter_on=0', '--set-at', '1.0', 'limiter_on=1'], 'ref_lim_on')

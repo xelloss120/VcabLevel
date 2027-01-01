@@ -1,9 +1,9 @@
 // 全体の処理（2 章）:
 //   入力 ─┬──────────────────────── ゲートの判定
-//         └→ コンプ → ゲイン → ゲートの開け閉め ─┬────────────┬→ リミッター（先読み 1ms）→ バイパスのクロスフェード → 出力
+//         └→ コンプ → ゲイン → ゲートの開け閉め ─┬────────────┬→ リミッター（先読み 1ms。切れる）→ バイパスのクロスフェード → 出力
 //                                                └→ リバーブ ─┘（足す）
 // 入力チャンネルの選択はプラグインの側（PluginProcessor::mixToMono。VcabDenoise と同じ形）で行い、ここには 1 チャンネルを渡す。
-// JUCE には依存しない。遅延は 1ms（リミッターの先読み。リミッターをオフにしても変わらない）。
+// JUCE には依存しない。遅延は、リミッターの先読みがオンなら 1ms、オフなら 0（リミッターそのもののオン/オフでは変わらない）。
 #pragma once
 
 #include "Dsp/Compressor.h"
@@ -74,7 +74,8 @@ public:
     // ゲートのホールドに足す標本数（VcabOne の先読み用。detect を先に渡す分。単体は 0）
     void setGateExtraHold (int samples) { gate.setExtraHold (samples); }
 
-    int latency() const { return limiter.latency(); }
+    // いまの設定の遅延（標本数）。先読みのオン/オフで変わる
+    int latency() const { return settings.limiter.lookahead ? limiter.latency() : 0; }
     double sampleRate() const { return fs; }
 
     MeterRing meters;
@@ -98,6 +99,7 @@ private:
 
     // 段のオン/オフとバイパスのつなぎ（10ms の直線。0 で素通し / 1 で効く）
     float gateMix = 1.0f, compMix = 1.0f, reverbMix = 0.0f, limiterMix = 1.0f, bypassMix = 0.0f, mixStep = 0.002f;
+    float lookaheadMix = 1.0f; // 先読みのオン/オフのつなぎ（1 で先読みあり。遅れの違う 2 つの音を 10ms で移る）
     // ゲインと響きの量（20ms でならす）
     float gainLin = 1.0f, reverbLin = 0.0f, gainCoef = 0.999f;
 

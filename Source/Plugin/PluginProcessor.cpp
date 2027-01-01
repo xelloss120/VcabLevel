@@ -12,7 +12,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VcabLevelProcessor::createLa
     for (const auto& p : vcab::level::paramTable())
     {
         const juce::ParameterID id { p.key, 1 };
-        const bool automatable = ! vcab::level::isUiSetting (p.id);
+        const bool automatable = vcab::level::isAutomatable (p.id);
         switch (p.type)
         {
             case vcab::level::ParamType::real:
@@ -71,6 +71,20 @@ VcabLevelProcessor::VcabLevelProcessor()
 {
     for (const auto& p : vcab::level::paramTable())
         params[static_cast<size_t> (p.id)] = apvts.getParameter (p.key);
+    startTimerHz (20);
+}
+
+VcabLevelProcessor::~VcabLevelProcessor()
+{
+    stopTimer();
+}
+
+void VcabLevelProcessor::timerCallback()
+{
+    // 先読みを切り替えると遅延が変わるので、ホストに伝え直す
+    const int latency = engineLatency.load();
+    if (latency != getLatencySamples())
+        setLatencySamples (latency);
 }
 
 bool VcabLevelProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -104,7 +118,8 @@ void VcabLevelProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     engine.setSettings (currentSettings());
     engine.prepare (sampleRate, block);
     mono.assign (static_cast<size_t> (block), 0.0f);
-    setLatencySamples (engine.latency()); // リミッターの先読み 1ms（2 章）
+    engineLatency.store (engine.latency());
+    setLatencySamples (engine.latency()); // リミッターの先読みがオンなら 1ms、オフなら 0（2 章）
 }
 
 void VcabLevelProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -116,6 +131,7 @@ void VcabLevelProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
 
     const auto settings = currentSettings();
     engine.setSettings (settings);
+    engineLatency.store (engine.latency());
 
     // prepareToPlay で申告されたより大きな塊が来たときは、mono の大きさごとに区切る（音の処理のスレッドで確保しないように）
     const int step = static_cast<int> (mono.size());

@@ -18,7 +18,7 @@ std::vector<ParamInfo> makeTable()
     using T = ParamType;
     std::vector<ParamInfo> t {
         { P::bypass, "bypass", "バイパス", T::toggle, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, "", {},
-          "処理をせず、入力をそのまま出します（処理なしの音と比べるため）。遅延（1ms）はそのままです。中の処理は続けるので、戻してすぐに効きます。" },
+          "処理をせず、入力をそのまま出します（処理なしの音と比べるため）。遅延は変わりません。中の処理は続けるので、戻してすぐに効きます。" },
 
         // ゲート
         { P::gateOn, "gate_on", "ゲート", T::toggle, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, "", {},
@@ -82,13 +82,18 @@ std::vector<ParamInfo> makeTable()
         // リミッター
         { P::limiterOn, "limiter_on", "リミッター", T::toggle, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, "", {},
           "出る音が上限を超えないように、大きな山だけを瞬間的に下げます。\n"
-          "1ms 先読みして、山の手前からなめらかに下げます。点と点の間にできる山（ISP）も見ています。\n"
-          "オフにしても、遅延（1ms）は変わりません。" },
+          "点と点の間にできる山（ISP）も見ています。\n"
+          "オフにしても遅延は変わりません（遅延は「先読み」で決まります）。" },
         { P::limiterCeiling, "limiter_ceiling", "上限", T::real, -12.0f, 0.0f, -3.0f, 0.1f, 0.0f, "dB", {},
           "出る音の上限。グラフの赤の線です。\n"
           "Discord などで圧縮したあとに山が少し越える分や、相手が音量を 100% より上げたときのために、少し余裕を取っておきます。" },
         { P::limiterRelease, "limiter_release", "リリース", T::real, 10.0f, 500.0f, 100.0f, 1.0f, geoCentre (10.0f, 500.0f), "ms", {},
           "下げた分を戻す速さ。短いと音量は稼げますが、細かく上下して濁ります。" },
+        { P::limiterLookahead, "limiter_lookahead", "先読み", T::toggle, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, "", {},
+          "オンなら音を 1ms 遅らせ、山の手前からなめらかに下げます。\n"
+          "オフなら遅延がなくなります。代わりに、山が来た瞬間に一気に下げるので、強くかかると歪みやすく、"
+          "点と点の間の山（ISP）は上限を少し越えることがあります。\n"
+          "切り替えると遅延が変わるので、ホストによっては音が一瞬途切れます。" },
 
         // 入力
         { P::inputChannel, "input_channel", "入力チャンネル", T::choice, 0.0f, 3.0f, 0.0f, 1.0f, 0.0f, "",
@@ -116,7 +121,8 @@ std::vector<ParamInfo> makeTable()
             && a.reverb.on == b.reverb.on && a.reverb.levelDb == b.reverb.levelDb && a.reverb.timeS == b.reverb.timeS
             && a.reverb.predelayMs == b.reverb.predelayMs && a.reverb.highCutHz == b.reverb.highCutHz
             && a.reverb.lowCutHz == b.reverb.lowCutHz
-            && a.limiter.on == b.limiter.on && a.limiter.ceiling == b.limiter.ceiling && a.limiter.releaseMs == b.limiter.releaseMs);
+            && a.limiter.on == b.limiter.on && a.limiter.ceiling == b.limiter.ceiling && a.limiter.releaseMs == b.limiter.releaseMs
+            && a.limiter.lookahead == b.limiter.lookahead);
     (void) a;
     (void) b;
     return t;
@@ -146,6 +152,11 @@ int findParamByKey (const std::string& key)
 bool isUiSetting (P id)
 {
     return id == P::inputChannel;
+}
+
+bool isAutomatable (P id)
+{
+    return ! isUiSetting (id) && id != P::limiterLookahead;
 }
 
 std::array<float, kNumParams> defaultValues()
@@ -195,6 +206,7 @@ Settings Settings::fromValues (const std::array<float, kNumParams>& v)
     l.on = on (P::limiterOn);
     l.ceiling = get (P::limiterCeiling);
     l.releaseMs = get (P::limiterRelease);
+    l.lookahead = on (P::limiterLookahead);
 
     s.inputChannel = static_cast<InputChannel> (std::clamp (static_cast<int> (std::lround (get (P::inputChannel))), 0, 3));
     return s;

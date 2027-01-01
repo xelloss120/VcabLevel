@@ -28,7 +28,7 @@ enum class P : int
     reverbOn, reverbLevel, reverbTime, reverbPredelay, reverbHighCut, reverbLowCut,
 
     // リミッター（6 章）
-    limiterOn, limiterCeiling, limiterRelease,
+    limiterOn, limiterCeiling, limiterRelease, limiterLookahead,
 
     // 入力（音の処理の設定ではないもの）
     inputChannel,
@@ -61,6 +61,7 @@ const std::vector<ParamInfo>& paramTable();
 const ParamInfo& paramInfo (P id);
 int findParamByKey (const std::string& key); // 見つからなければ -1
 bool isUiSetting (P id); // 入力チャンネルなど（オートメーションの対象にせず、設定値初期化でも戻さない）
+bool isAutomatable (P id); // オートメーションの対象か（画面の設定と、遅延が変わる「先読み」は対象にしない）
 
 // ゲートの設定（3 章）
 struct GateSettings
@@ -108,6 +109,7 @@ struct LimiterSettings
     bool on = true;
     float ceiling = -3.0f;     // 上限（dBFS。点と点の間の山も含めて）
     float releaseMs = 100.0f;
+    bool lookahead = true;     // 先読み 1ms（オフなら遅延 0）
 };
 
 // 処理に渡す設定（パラメータの値を型の付いた形にしたもの）。

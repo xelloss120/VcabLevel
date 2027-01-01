@@ -8,11 +8,12 @@
 #include <atomic>
 #include <functional>
 
-class VcabLevelProcessor : public juce::AudioProcessor
+class VcabLevelProcessor : public juce::AudioProcessor,
+                           private juce::Timer
 {
 public:
     VcabLevelProcessor();
-    ~VcabLevelProcessor() override = default;
+    ~VcabLevelProcessor() override;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -26,7 +27,7 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    // 入力が止まった後に出る音の長さ。遅延（1ms）の分と、リバーブがオンなら響きの尾（プリディレイ + 長さ）
+    // 入力が止まった後に出る音の長さ。遅延（最大 1ms）の分と、リバーブがオンなら響きの尾（プリディレイ + 長さ）
     double getTailLengthSeconds() const override;
     // ホストのバイパスを、画面の「バイパス」と同じものにする（ホスト側で切っても中の判定が続き、10ms でなめらかに移る。VcabDenoise と同じ）
     juce::AudioProcessorParameter* getBypassParameter() const override { return param (vcab::level::P::bypass); }
@@ -61,6 +62,10 @@ private:
     juce::AudioProcessorValueTreeState apvts;
     std::array<juce::RangedAudioParameter*, vcab::level::kNumParams> params {};
     std::atomic<double> currentSampleRate { 48000.0 };
+
+    // 処理の今の遅延（リミッターの先読みで変わる）。ホストへの報告（setLatencySamples）は、画面のスレッドのタイマーで行う（VcabShift と同じ）
+    std::atomic<int> engineLatency { 0 };
+    void timerCallback() override;
 
     vcab::level::Engine engine;
     std::vector<float> mono;
